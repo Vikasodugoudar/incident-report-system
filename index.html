@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+
+  <title>Incident Report System</title>
+
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      width: 900px;
+      margin: 30px auto;
+      background: #ffffff;
+      padding: 20px;
+      border-radius: 6px;
+    }
+
+    h1, h2 {
+      text-align: center;
+    }
+
+    input, textarea, select, button {
+      width: 100%;
+      padding: 8px;
+      margin: 8px 0;
+    }
+
+    button {
+      cursor: pointer;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 4px;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    .incident {
+      border: 1px solid #ccc;
+      padding: 12px;
+      margin: 10px 0;
+      border-radius: 4px;
+      background: #fafafa;
+    }
+
+    .incident button {
+      width: auto;
+      margin-right: 5px;
+      background: #28a745;
+    }
+
+    .delete-btn {
+      background: #dc3545;
+    }
+
+    .badge {
+      padding: 4px 8px;
+      border-radius: 4px;
+      color: white;
+      font-size: 12px;
+    }
+
+    .Low { background: green; }
+    .Medium { background: orange; }
+    .High { background: red; }
+    .Critical { background: black; }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>Incident Report System</h1>
+
+  <!-- INCIDENT FORM -->
+  <h2>Add / Edit Incident</h2>
+  <form id="incidentForm">
+    <input type="hidden" id="incidentId">
+
+    <input type="text" id="title" placeholder="Incident Title" required>
+
+    <textarea id="description" placeholder="Incident Description" required></textarea>
+
+    <select id="severity">
+      <option>Low</option>
+      <option>Medium</option>
+      <option>High</option>
+      <option>Critical</option>
+    </select>
+
+    <select id="status">
+      <option>Open</option>
+      <option>In Progress</option>
+      <option>Resolved</option>
+    </select>
+
+    <button type="submit">Save Incident</button>
+  </form>
+
+  <!-- INCIDENT LIST -->
+  <h2>Incident Records</h2>
+  <div id="incidentList"></div>
+</div>
+
+<script>
+  const form = document.getElementById("incidentForm");
+  const incidentList = document.getElementById("incidentList");
+
+  // Load incidents on page load
+  document.addEventListener("DOMContentLoaded", loadIncidents);
+
+  function getIncidents() {
+    return JSON.parse(localStorage.getItem("incidents")) || [];
+  }
+
+  function saveIncidents(data) {
+    localStorage.setItem("incidents", JSON.stringify(data));
+  }
+
+  function loadIncidents() {
+    incidentList.innerHTML = "";
+    const incidents = getIncidents();
+
+    if (incidents.length === 0) {
+      incidentList.innerHTML = "<p>No incidents reported.</p>";
+      return;
+    }
+
+    incidents.forEach(incident => {
+      const div = document.createElement("div");
+      div.className = "incident";
+
+      div.innerHTML = `
+        <h3>${incident.title}</h3>
+        <p>${incident.description}</p>
+        <p>
+          Severity:
+          <span class="badge ${incident.severity}">
+            ${incident.severity}
+          </span>
+        </p>
+        <p>Status: ${incident.status}</p>
+        <p><small>${incident.createdAt}</small></p>
+
+        <button onclick="editIncident(${incident.id})">Edit</button>
+        <button class="delete-btn" onclick="deleteIncident(${incident.id})">Delete</button>
+      `;
+
+      incidentList.appendChild(div);
+    });
+  }
+
+  // Add / Update Incident
+  form.addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const id = document.getElementById("incidentId").value;
+    const title = document.getElementById("title").value;
+    const description = document.getElementById("description").value;
+    const severity = document.getElementById("severity").value;
+    const status = document.getElementById("status").value;
+
+    let incidents = getIncidents();
+
+    if (id) {
+      incidents = incidents.map(i =>
+        i.id == id ? { ...i, title, description, severity, status } : i
+      );
+    } else {
+      incidents.push({
+        id: Date.now(),
+        title,
+        description,
+        severity,
+        status,
+        createdAt: new Date().toLocaleString()
+      });
+    }
+
+    saveIncidents(incidents);
+    form.reset();
+    document.getElementById("incidentId").value = "";
+    loadIncidents();
+  });
+
+  // Edit Incident
+  function editIncident(id) {
+    const incident = getIncidents().find(i => i.id === id);
+
+    document.getElementById("incidentId").value = incident.id;
+    document.getElementById("title").value = incident.title;
+    document.getElementById("description").value = incident.description;
+    document.getElementById("severity").value = incident.severity;
+    document.getElementById("status").value = incident.status;
+  }
+
+  // Delete Incident
+  function deleteIncident(id) {
+    if (confirm("Are you sure you want to delete this incident?")) {
+      const incidents = getIncidents().filter(i => i.id !== id);
+      saveIncidents(incidents);
+      loadIncidents();
+    }
+  }
+</script>
+
+</body>
+</html>
